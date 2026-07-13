@@ -1,0 +1,35 @@
+[1mdiff --git a/apps/api/src/platform/module-registry/module-registry.controller.ts b/apps/api/src/platform/module-registry/module-registry.controller.ts[m
+[1mindex 2424122..3a31e30 100644[m
+[1m--- a/apps/api/src/platform/module-registry/module-registry.controller.ts[m
+[1m+++ b/apps/api/src/platform/module-registry/module-registry.controller.ts[m
+[36m@@ -1,11 +1,14 @@[m
+[31m-import { Controller, Get } from "@nestjs/common";[m
+[32m+[m[32mimport { Controller, Get, Inject } from "@nestjs/common";[m
+ import { ApiOperation, ApiTags } from "@nestjs/swagger";[m
+ import { ModuleRegistryService } from "./module-registry.service";[m
+ [m
+ @ApiTags("platform")[m
+ @Controller({ path: "modules", version: "1" })[m
+ export class ModuleRegistryController {[m
+[31m-  constructor(private readonly moduleRegistry: ModuleRegistryService) {}[m
+[32m+[m[32m  constructor([m
+[32m+[m[32m    @Inject(ModuleRegistryService)[m
+[32m+[m[32m    private readonly moduleRegistry: ModuleRegistryService,[m
+[32m+[m[32m  ) {}[m
+ [m
+   @Get()[m
+   @ApiOperation({ summary: "List the Nexora ERP module portfolio" })[m
+[1mdiff --git a/biome.json b/biome.json[m
+[1mindex dba424c..3fb2cb2 100644[m
+[1m--- a/biome.json[m
+[1m+++ b/biome.json[m
+[36m@@ -23,6 +23,9 @@[m
+     }[m
+   },[m
+   "javascript": {[m
+[32m+[m[32m    "parser": {[m
+[32m+[m[32m      "unsafeParameterDecoratorsEnabled": true[m
+[32m+[m[32m    },[m
+     "formatter": {[m
+       "quoteStyle": "double",[m
+       "semicolons": "always",[m
