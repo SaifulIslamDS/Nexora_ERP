@@ -19,12 +19,12 @@
     "@nexora/contracts": "workspace:*",
     "@nexora/domain": "workspace:*",
     "class-transformer": "0.5.1",
-    "class-validator": "0.14.3",
+    "class-validator": "0.15.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2"
   },
   "devDependencies": {
-    "@nestjs/cli": "11.0.16",
+    "@nestjs/cli": "11.0.24",
     "@nexora/typescript-config": "workspace:*",
     "@types/express": "5.0.6",
     "@types/node": "24.10.1",
