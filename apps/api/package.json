@@ -28,6 +28,6 @@
     "@nexora/typescript-config": "workspace:*",
     "@types/express": "5.0.6",
     "@types/node": "24.10.1",
-    "typescript": "6.0.3"
+    "typescript": "7.0.2"
   }
 }

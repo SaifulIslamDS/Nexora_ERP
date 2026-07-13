@@ -16,7 +16,7 @@
   },
   "devDependencies": {
     "@nexora/typescript-config": "workspace:*",
-    "typescript": "6.0.3"
+    "typescript": "7.0.2"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts"
