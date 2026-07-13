@@ -1,0 +1,40 @@
+name: Feature request
+description: Propose a scoped Nexora ERP capability
+title: "feat: "
+labels: [enhancement, triage]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Business problem
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome and acceptance criteria
+    validations:
+      required: true
+  - type: dropdown
+    id: module
+    attributes:
+      label: Primary module area
+      options:
+        - Platform Core
+        - CRM and Sales
+        - Procurement
+        - Inventory and Warehouse
+        - Finance
+        - Human Capital
+        - Projects and Services
+        - Manufacturing and Supply Chain
+        - Commerce
+        - Governance and Compliance
+        - AI and Automation
+        - Industry Edition
+    validations:
+      required: true
+  - type: textarea
+    id: considerations
+    attributes:
+      label: Tenant, permission, audit, approval, reporting, and integration considerations

@@ -1,0 +1,4 @@
+{
+  "extends": "@nexora/typescript-config/library.json",
+  "include": ["src/**/*.ts"]
+}

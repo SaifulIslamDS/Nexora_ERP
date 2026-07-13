@@ -1,0 +1,40 @@
+name: Bug report
+description: Report a reproducible Nexora ERP defect
+title: "bug: "
+labels: [bug, triage]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What happened and what should have happened?
+    validations:
+      required: true
+  - type: input
+    id: module
+    attributes:
+      label: Module and route/API
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction steps
+    validations:
+      required: true
+  - type: textarea
+    id: tenant
+    attributes:
+      label: Tenant, role, branch, and permission context
+      description: Do not include secrets or real sensitive data.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs, screenshots, or test evidence
+  - type: checkboxes
+    id: security
+    attributes:
+      label: Security check
+      options:
+        - label: This report does not disclose a vulnerability or sensitive information publicly.
+          required: true

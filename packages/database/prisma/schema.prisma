@@ -1,0 +1,321 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TenantStatus {
+  TRIAL
+  ACTIVE
+  SUSPENDED
+  CLOSED
+}
+
+enum MembershipStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+  REVOKED
+}
+
+enum OrganizationType {
+  LEGAL_ENTITY
+  BUSINESS_UNIT
+  OPERATING_UNIT
+}
+
+enum BusinessPartnerType {
+  CUSTOMER
+  SUPPLIER
+  BOTH
+}
+
+enum AuditAction {
+  CREATE
+  READ
+  UPDATE
+  DELETE
+  LOGIN
+  LOGOUT
+  APPROVE
+  REJECT
+  POST
+  REVERSE
+  EXPORT
+}
+
+model Tenant {
+  id              String              @id @default(uuid()) @db.Uuid
+  slug            String              @unique @db.VarChar(80)
+  legalName       String              @db.VarChar(200)
+  displayName     String              @db.VarChar(120)
+  status          TenantStatus        @default(TRIAL)
+  defaultCurrency String              @default("USD") @db.Char(3)
+  timezone        String              @default("UTC") @db.VarChar(64)
+  createdAt       DateTime            @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime            @updatedAt @db.Timestamptz(6)
+  organizations   Organization[]
+  branches        Branch[]
+  memberships     Membership[]
+  roles           Role[]
+  entitlements    ModuleEntitlement[]
+  auditLogs       AuditLog[]
+  outboxEvents    OutboxEvent[]
+  idempotencyKeys IdempotencyKey[]
+  partners        BusinessPartner[]
+  products        Product[]
+  warehouses      Warehouse[]
+
+  @@map("tenants")
+}
+
+model Organization {
+  id           String           @id @default(uuid()) @db.Uuid
+  tenantId     String           @db.Uuid
+  parentId     String?          @db.Uuid
+  code         String           @db.VarChar(30)
+  name         String           @db.VarChar(160)
+  type         OrganizationType @default(LEGAL_ENTITY)
+  baseCurrency String           @db.Char(3)
+  active       Boolean          @default(true)
+  createdAt    DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime         @updatedAt @db.Timestamptz(6)
+  tenant       Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  parent       Organization?    @relation("OrganizationHierarchy", fields: [parentId], references: [id])
+  children     Organization[]   @relation("OrganizationHierarchy")
+  branches         Branch[]
+  membershipAccess MembershipOrganization[]
+  warehouses       Warehouse[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId, active])
+  @@map("organizations")
+}
+
+model Branch {
+  id             String       @id @default(uuid()) @db.Uuid
+  tenantId       String       @db.Uuid
+  organizationId String       @db.Uuid
+  code           String       @db.VarChar(30)
+  name           String       @db.VarChar(160)
+  timezone       String       @db.VarChar(64)
+  active         Boolean      @default(true)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(6)
+  tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, code])
+  @@index([tenantId, organizationId])
+  @@map("branches")
+}
+
+model User {
+  id           String       @id @default(uuid()) @db.Uuid
+  email        String       @unique @db.VarChar(254)
+  displayName  String       @db.VarChar(120)
+  locale       String       @default("en") @db.VarChar(10)
+  emailVerifiedAt DateTime?  @db.Timestamptz(6)
+  createdAt    DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(6)
+  memberships  Membership[]
+  auditActions AuditLog[]   @relation("AuditActor")
+
+  @@map("users")
+}
+
+model Membership {
+  id            String                   @id @default(uuid()) @db.Uuid
+  tenantId      String                   @db.Uuid
+  userId        String                   @db.Uuid
+  status        MembershipStatus         @default(INVITED)
+  createdAt     DateTime                 @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime                 @updatedAt @db.Timestamptz(6)
+  tenant        Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user          User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizations MembershipOrganization[]
+  roles         MembershipRole[]
+
+  @@unique([tenantId, userId])
+  @@index([tenantId, status])
+  @@map("memberships")
+}
+
+model MembershipOrganization {
+  membershipId   String       @db.Uuid
+  organizationId String       @db.Uuid
+  membership     Membership   @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([membershipId, organizationId])
+  @@map("membership_organizations")
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  tenantId    String           @db.Uuid
+  code        String           @db.VarChar(80)
+  name        String           @db.VarChar(120)
+  description String?          @db.VarChar(500)
+  isSystem    Boolean          @default(false)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(6)
+  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  permissions RolePermission[]
+  memberships MembershipRole[]
+
+  @@unique([tenantId, code])
+  @@map("roles")
+}
+
+model Permission {
+  id          String           @id @default(uuid()) @db.Uuid
+  code        String           @unique @db.VarChar(160)
+  description String?          @db.VarChar(500)
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String     @db.Uuid
+  permissionId String     @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model MembershipRole {
+  membershipId String     @db.Uuid
+  roleId       String     @db.Uuid
+  membership   Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([membershipId, roleId])
+  @@map("membership_roles")
+}
+
+model ModuleEntitlement {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @db.Uuid
+  moduleKey String   @db.VarChar(100)
+  enabled   Boolean  @default(false)
+  planTier  String?  @db.VarChar(60)
+  limits    Json?
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, moduleKey])
+  @@map("module_entitlements")
+}
+
+model AuditLog {
+  id          String      @id @default(uuid()) @db.Uuid
+  tenantId    String      @db.Uuid
+  actorUserId String?     @db.Uuid
+  action      AuditAction
+  entityType  String      @db.VarChar(120)
+  entityId    String?     @db.VarChar(120)
+  requestId   String?     @db.VarChar(80)
+  ipAddress   String?     @db.Inet
+  metadata    Json?
+  createdAt   DateTime    @default(now()) @db.Timestamptz(6)
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  actor       User?       @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, createdAt(sort: Desc)])
+  @@index([tenantId, entityType, entityId])
+  @@map("audit_logs")
+}
+
+model OutboxEvent {
+  id            String    @id @default(uuid()) @db.Uuid
+  tenantId      String    @db.Uuid
+  aggregateType String    @db.VarChar(120)
+  aggregateId   String    @db.VarChar(120)
+  eventType     String    @db.VarChar(160)
+  payload       Json
+  occurredAt    DateTime  @default(now()) @db.Timestamptz(6)
+  publishedAt   DateTime? @db.Timestamptz(6)
+  attempts      Int       @default(0)
+  tenant        Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([publishedAt, occurredAt])
+  @@index([tenantId, aggregateType, aggregateId])
+  @@map("outbox_events")
+}
+
+model IdempotencyKey {
+  id           String    @id @default(uuid()) @db.Uuid
+  tenantId     String    @db.Uuid
+  key          String    @db.VarChar(160)
+  operation    String    @db.VarChar(160)
+  requestHash  String    @db.VarChar(128)
+  responseCode Int?
+  responseBody Json?
+  expiresAt    DateTime  @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(6)
+  tenant       Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, key, operation])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}
+
+model BusinessPartner {
+  id            String              @id @default(uuid()) @db.Uuid
+  tenantId      String              @db.Uuid
+  code          String              @db.VarChar(40)
+  legalName     String              @db.VarChar(200)
+  displayName   String              @db.VarChar(160)
+  type          BusinessPartnerType
+  taxIdentifier String?             @db.VarChar(80)
+  active        Boolean             @default(true)
+  createdAt     DateTime            @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime            @updatedAt @db.Timestamptz(6)
+  tenant        Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, code])
+  @@index([tenantId, type, active])
+  @@map("business_partners")
+}
+
+model Product {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @db.Uuid
+  sku         String   @db.VarChar(80)
+  name        String   @db.VarChar(200)
+  description String?  @db.Text
+  unitCode    String   @db.VarChar(20)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(6)
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, sku])
+  @@index([tenantId, active])
+  @@map("products")
+}
+
+model Warehouse {
+  id             String       @id @default(uuid()) @db.Uuid
+  tenantId       String       @db.Uuid
+  organizationId String       @db.Uuid
+  code           String       @db.VarChar(30)
+  name           String       @db.VarChar(160)
+  active         Boolean      @default(true)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(6)
+  tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, code])
+  @@index([tenantId, organizationId, active])
+  @@map("warehouses")
+}
