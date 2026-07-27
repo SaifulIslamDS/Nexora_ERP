@@ -25,8 +25,8 @@
     "clean": "turbo run clean && node scripts/clean.mjs"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.3",
-    "turbo": "2.10.4",
+    "@biomejs/biome": "2.5.5",
+    "turbo": "2.10.7",
     "typescript": "6.0.3"
   },
   "type": "module"
