@@ -22,8 +22,8 @@
   },
   "devDependencies": {
     "@nexora/typescript-config": "workspace:*",
-    "@types/react": "19.2.14",
-    "react": "19.2.7",
+    "@types/react": "19.3.0",
+    "react": "19.3.0",
     "typescript": "6.0.3"
   },
   "main": "./dist/index.js",
